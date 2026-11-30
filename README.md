@@ -9,6 +9,7 @@ Scan and complete inline `(scribe: ...)` tags in markdown notes using local **Ol
 ## Features
 
 - **Inline Tag Processing**: Write notes naturally and annotate with `(scribe: <query>)` to auto-expand notes in place.
+- **Edit-safe processing**: Keep writing while Scribe runs. Generated text replaces the original tag or target in place, above any later text; if the target itself changes or cannot be identified safely, Scribe skips it and notifies you.
 - **Smart Model Routing**:
   - **Fast Route** (Default: Local Ollama): For definitions, rapid summaries, and concise expansions.
   - **Deep Route** (Default: OpenWebUI): For proofs, complex logic, and deep analysis.

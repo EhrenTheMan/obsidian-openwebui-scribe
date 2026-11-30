@@ -394,6 +394,53 @@ class OpenWebUIScribePlugin extends Plugin {
     return `${callout}\n${content}`;
   }
 
+  findCurrentTarget(snapshot, current, span) {
+    if (snapshot === current) return span.targetStart;
+
+    let prefix = 0;
+    while (prefix < snapshot.length && prefix < current.length && snapshot[prefix] === current[prefix]) prefix++;
+    let suffix = 0;
+    while (suffix < snapshot.length - prefix && suffix < current.length - prefix &&
+      snapshot[snapshot.length - 1 - suffix] === current[current.length - 1 - suffix]) suffix++;
+
+    if (span.targetEnd <= prefix) return span.targetStart;
+    if (span.targetStart >= snapshot.length - suffix) {
+      return span.targetStart + current.length - snapshot.length;
+    }
+
+    let bestIndex = -1;
+    let bestScore = 0;
+    let tied = false;
+    let index = current.indexOf(span.targetText);
+    while (index !== -1) {
+      if (index + span.targetText.length <= prefix || index >= current.length - suffix) {
+        index = current.indexOf(span.targetText, index + 1);
+        continue;
+      }
+      let before = 0;
+      while (before < 64 && before < span.targetStart && before < index &&
+        snapshot[span.targetStart - 1 - before] === current[index - 1 - before]) before++;
+      let after = 0;
+      while (after < 64 && span.targetEnd + after < snapshot.length &&
+        index + span.targetText.length + after < current.length &&
+        snapshot[span.targetEnd + after] === current[index + span.targetText.length + after]) after++;
+      if ((span.targetStart > 0 && before === 0) || (span.targetEnd < snapshot.length && after === 0)) {
+        index = current.indexOf(span.targetText, index + 1);
+        continue;
+      }
+      const score = before + after;
+      if (score > bestScore) {
+        bestIndex = index;
+        bestScore = score;
+        tied = false;
+      } else if (score === bestScore) {
+        tied = true;
+      }
+      index = current.indexOf(span.targetText, index + 1);
+    }
+    return tied ? -1 : bestIndex;
+  }
+
   async processActiveEditor(editor, filePath) {
     const content = editor.getValue();
     const tagRegex = /\(scribe(?::|\s+)([\s\S]*?)\)/gi;
@@ -407,6 +454,8 @@ class OpenWebUIScribePlugin extends Plugin {
     new Notice(`Scribe: Found ${matches.length} tag(s). Processing...`);
 
     let updatedContent = content;
+    let offset = 0;
+    let processedCount = 0;
 
     for (let i = 0; i < matches.length; i++) {
       const match = matches[i];
@@ -415,7 +464,8 @@ class OpenWebUIScribePlugin extends Plugin {
       const { instruction, isDeep, isVerbose } = this.parseTag(rawInstruction);
 
       // Determine smart target span (list block, line rewrite, or inline tag)
-      const span = this.findTargetSpan(updatedContent, match.index, match.index + fullTag.length, instruction);
+      const tagStart = match.index + offset;
+      const span = this.findTargetSpan(updatedContent, tagStart, tagStart + fullTag.length, instruction);
 
       const targetDesc = isDeep ? `Deep (${this.settings.deepTarget})` : `Fast (${this.settings.fastTarget})`;
       const typeLabel = span.type === "list" ? " [List Block]" : span.type === "line_rewrite" ? " [Line Rewrite]" : "";
@@ -433,8 +483,16 @@ class OpenWebUIScribePlugin extends Plugin {
 
         notice.hide();
         const replacement = this.formatOutputWithDebug(aiResult);
-        updatedContent = updatedContent.replace(span.targetText, replacement);
-        editor.setValue(updatedContent);
+        const current = editor.getValue();
+        const start = this.findCurrentTarget(updatedContent, current, span);
+        if (start === -1) {
+          new Notice(`Scribe: Skipped "${instruction.slice(0, 20)}" because its target changed or is ambiguous.`, 8000);
+          continue;
+        }
+        editor.replaceRange(replacement, editor.offsetToPos(start), editor.offsetToPos(start + span.targetText.length));
+        updatedContent = updatedContent.slice(0, span.targetStart) + replacement + updatedContent.slice(span.targetEnd);
+        offset += replacement.length - span.targetText.length;
+        processedCount++;
       } catch (err) {
         notice.hide();
         new Notice(`Scribe Error on "${instruction.slice(0, 20)}": ${err.message}`, 8000);
@@ -442,7 +500,7 @@ class OpenWebUIScribePlugin extends Plugin {
       }
     }
 
-    new Notice(`Scribe: Completed processing ${matches.length} tag(s).`);
+    new Notice(`Scribe: Completed processing ${processedCount} of ${matches.length} tag(s).`);
   }
 
   async processEntireVault() {
@@ -468,11 +526,13 @@ class OpenWebUIScribePlugin extends Plugin {
     for (const file of targetFiles) {
       let content = await this.app.vault.read(file);
       const matches = [...content.matchAll(/\(scribe(?::|\s+)([\s\S]*?)\)/gi)];
+      let offset = 0;
 
       for (const match of matches) {
         const fullTag = match[0];
         const { instruction, isDeep, isVerbose } = this.parseTag(match[1]);
-        const span = this.findTargetSpan(content, match.index, match.index + fullTag.length, instruction);
+        const tagStart = match.index + offset;
+        const span = this.findTargetSpan(content, tagStart, tagStart + fullTag.length, instruction);
 
         try {
           const aiResult = await this.callAI({
@@ -484,13 +544,25 @@ class OpenWebUIScribePlugin extends Plugin {
             hint: span.hint
           });
           const replacement = this.formatOutputWithDebug(aiResult);
-          content = content.replace(span.targetText, replacement);
+          let applied = false;
+          await this.app.vault.process(file, (current) => {
+            const start = this.findCurrentTarget(content, current, span);
+            if (start === -1) return current;
+            applied = true;
+            return current.slice(0, start) + replacement + current.slice(start + span.targetText.length);
+          });
+          if (!applied) {
+            new Notice(`Scribe: Skipped "${instruction.slice(0, 20)}" in ${file.path} because its target changed or is ambiguous.`, 8000);
+            continue;
+          }
+          content = content.slice(0, span.targetStart) + replacement + content.slice(span.targetEnd);
+          offset += replacement.length - span.targetText.length;
           processedCount++;
         } catch (e) {
+          new Notice(`Scribe error in ${file.path}: ${e.message}`, 8000);
           console.error(`Scribe error in file ${file.path}:`, e);
         }
       }
-      await this.app.vault.modify(file, content);
     }
 
     new Notice(`Scribe: Finished processing vault! Updated ${processedCount} tag(s) across ${targetFiles.length} file(s).`);
