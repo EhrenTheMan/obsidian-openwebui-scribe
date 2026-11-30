@@ -1,4 +1,4 @@
-# OpenWebUI Scribe (`openwebui-scribe`)
+# OLLAMA Scribe (`ollama-scribe`)
 
 An autonomous AI note-taking and thought-partner plugin for Obsidian.
 
@@ -81,12 +81,12 @@ To test changes live in Obsidian without manually copying files, create a symlin
 
 ```bash
 # Example symlink command:
-ln -sfn "/path/to/obsidian-openwebui-scribe" "/path/to/vault/.obsidian/plugins/openwebui-scribe"
+ln -sfn "/path/to/obsidian-openwebui-scribe" "/path/to/vault/.obsidian/plugins/ollama-scribe"
 ```
 
 Then reload Obsidian or toggle the plugin off and on in Settings -> Community Plugins.
 
-If upgrading an existing manual installation, disable the old plugin and rename its vault folder from `obsidian-openwebui-scribe` to `openwebui-scribe` to retain its settings. Reload Obsidian, enable the plugin under its new ID, and reassign any custom Scribe hotkeys.
+If upgrading an existing manual installation, disable the old plugin and rename its vault folder from `obsidian-openwebui-scribe` or `openwebui-scribe` to `ollama-scribe` to retain its settings. Reload Obsidian, enable the plugin under its new ID, and reassign any custom Scribe hotkeys.
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "name": "obsidian-openwebui-scribe",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Scan and complete (scribe: ...) tags using local Ollama with OpenWebUI fallback and deep-thinking flags.",
   "main": "main.js",
   "scripts": {

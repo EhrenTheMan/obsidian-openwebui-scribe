@@ -1,7 +1,7 @@
 {
-  "id": "openwebui-scribe",
-  "name": "OpenWebUI Scribe",
-  "version": "1.0.0",
+  "id": "ollama-scribe",
+  "name": "OLLAMA Scribe",
+  "version": "1.0.1",
   "minAppVersion": "1.1.0",
   "description": "Scan and complete (scribe: ...) tags using local Ollama with OpenWebUI fallback and deep-thinking flags.",
   "author": "EhrenTheMan",

@@ -579,7 +579,7 @@ class ScribeSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
-    containerEl.createEl("h2", { text: "OpenWebUI Scribe Settings" });
+    containerEl.createEl("h2", { text: "OLLAMA Scribe Settings" });
 
     // --- MODEL ROUTING & LOCATIONS ---
     containerEl.createEl("h3", { text: "Model Routing & Execution Locations" });
