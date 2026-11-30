@@ -1,8 +1,9 @@
-# OpenWebUI Scribe (`obsidian-openwebui-scribe`)
+# OpenWebUI Scribe (`openwebui-scribe`)
 
 An autonomous AI note-taking and thought-partner plugin for Obsidian.
 
 Scan and complete inline `(scribe: ...)` tags in markdown notes using local **Ollama** and **OpenWebUI** services, with configurable model routing and fallback.
+The plugin requires Obsidian on desktop.
 
 ---
 
@@ -80,10 +81,12 @@ To test changes live in Obsidian without manually copying files, create a symlin
 
 ```bash
 # Example symlink command:
-ln -sfn "/path/to/obsidian-openwebui-scribe" "/path/to/vault/.obsidian/plugins/obsidian-openwebui-scribe"
+ln -sfn "/path/to/obsidian-openwebui-scribe" "/path/to/vault/.obsidian/plugins/openwebui-scribe"
 ```
 
 Then reload Obsidian or toggle the plugin off and on in Settings -> Community Plugins.
+
+If upgrading an existing manual installation, disable the old plugin and rename its vault folder from `obsidian-openwebui-scribe` to `openwebui-scribe` to retain its settings. Reload Obsidian, enable the plugin under its new ID, and reassign any custom Scribe hotkeys.
 
 ---
 
